@@ -1,5 +1,7 @@
 # 提灯迷宫 · Lantern Labyrinth
 
+**▶ [Play online](https://cczprisidemt.github.io/lantern-labyrinth/game/)** — runs in your browser, no install.
+
 A lantern-lit maze game in vanilla JavaScript and Canvas — no dependencies, no build step. Collect 3 star fragments, take the key, and escape through the door before your lamp oil runs out.
 
 ![Play](screenshots/2-play.jpg)
