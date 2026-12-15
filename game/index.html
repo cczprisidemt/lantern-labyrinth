@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Labyrinth — a maze of starlight and oil</title>
+<style>
+  :root {
+    --ink: #f3e9d2;
+    --ink-dim: #b8a888;
+    --panel: #17130e;
+    --panel-edge: #3a2f1e;
+    --gold: #ffcf6e;
+    --gold-deep: #d99a2b;
+    --ember: #ff8a4c;
+    --bg: #0b0906;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background:
+      radial-gradient(1100px 640px at 38% 30%, #241a0f 0%, var(--bg) 62%),
+      var(--bg);
+    color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #stage {
+    display: flex;
+    gap: 18px;
+    align-items: stretch;
+    padding: 14px;
+  }
+  #board-wrap {
+    position: relative;
+    border: 2px solid var(--panel-edge);
+    border-radius: 14px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.75), 0 0 0 6px #100c07, 0 0 90px rgba(255,166,60,.10);
+    overflow: hidden;
+    background: #000;
+    line-height: 0;
+  }
+  #board { display: block; width: 760px; height: 760px; }
+  #hud {
+    width: 304px;
+    background: linear-gradient(180deg, #1d1710, var(--panel) 30%, #120e09);
+    border: 2px solid var(--panel-edge);
+    border-radius: 14px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.7);
+    padding: 12px 16px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  #hud h1 {
+    font-size: 23px;
+    letter-spacing: .04em;
+    color: var(--gold);
+    text-shadow: 0 0 18px rgba(255,190,80,.45);
+    line-height: 1.08;
+  }
+  #hud h1 small {
+    display: block;
+    font-size: 12.5px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin-top: 4px;
+    font-weight: normal;
+  }
+  #level-name {
+    font-style: italic;
+    color: var(--ink);
+    font-size: 16px;
+    border-top: 1px solid var(--panel-edge);
+    border-bottom: 1px solid var(--panel-edge);
+    padding: 7px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  #level-name .par { font-size: 12px; color: var(--ink-dim); font-style: normal; }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 16px;
+  }
+  .stat-row .label {
+    font-size: 11.5px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  #timer { font-size: 27px; font-variant-numeric: tabular-nums; color: #fff3da; }
+  #score { font-size: 20px; font-variant-numeric: tabular-nums; color: var(--gold); }
+  #hearts { font-size: 19px; letter-spacing: 3px; color: #ff6b5e; text-shadow: 0 0 10px rgba(255,90,70,.5); }
+  #hearts .lost { color: #4a3a30; text-shadow: none; }
+  #shards { font-size: 20px; letter-spacing: 5px; color: #8fd8ff; text-shadow: 0 0 12px rgba(120,200,255,.65); }
+  #shards .missing { color: #3d4a52; text-shadow: none; }
+  #key-state { font-size: 19px; color: var(--gold); }
+  #key-state.missing { color: #55452c; }
+  #coins { font-size: 18px; color: #ffd98a; font-variant-numeric: tabular-nums; }
+  .bar {
+    height: 12px;
+    border: 1px solid var(--panel-edge);
+    border-radius: 7px;
+    background: #0d0a06;
+    overflow: hidden;
+    position: relative;
+  }
+  .bar > div { height: 100%; border-radius: 6px; transition: width .15s linear; }
+  #oil-fill { background: linear-gradient(90deg, #b96a1e, var(--ember), var(--gold)); box-shadow: 0 0 12px rgba(255,170,60,.55); }
+  #stamina-fill { background: linear-gradient(90deg, #3f7d4e, #7fce8e); }
+  #minimap-wrap {
+    border: 1px solid var(--panel-edge);
+    border-radius: 10px;
+    background: #0a0805;
+    padding: 6px;
+  }
+  #minimap-wrap .label {
+    font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--ink-dim); text-align: center; margin-bottom: 4px;
+  }
+  #minimap { display: block; width: 202px; height: 202px; margin: 0 auto; }
+  #objective {
+    font-size: 14.5px;
+    line-height: 1.35;
+    color: var(--ink);
+    background: rgba(255,207,110,.07);
+    border: 1px solid rgba(255,207,110,.25);
+    border-radius: 9px;
+    padding: 7px 10px;
+    min-height: 46px;
+  }
+  #objective b { color: var(--gold); font-weight: normal; }
+  .btn-row { display: flex; gap: 8px; }
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    background: linear-gradient(180deg, #2c2214, #1d160d);
+    border: 1px solid #57432a;
+    border-radius: 9px;
+    padding: 8px 10px;
+    cursor: pointer;
+    flex: 1;
+  }
+  button:hover { border-color: var(--gold-deep); color: #ffe9bb; }
+  button:active { transform: translateY(1px); }
+  #controls-help {
+    font-size: 12.5px;
+    color: var(--ink-dim);
+    line-height: 1.55;
+    margin-top: auto;
+  }
+  #controls-help b { color: var(--ink); font-weight: normal; }
+  #dpad {
+    display: none;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 44px);
+    gap: 6px;
+    justify-content: center;
+  }
+  #dpad button { font-size: 18px; padding: 0; }
+  #dpad .up { grid-column: 2; }
+  #dpad .left { grid-column: 1; grid-row: 2; }
+  #dpad .down { grid-column: 2; grid-row: 2; }
+  #dpad .right { grid-column: 3; grid-row: 2; }
+  @media (pointer: coarse) {
+    #dpad { display: grid; }
+    #controls-help { display: none; }
+  }
+  @media (max-width: 1140px) {
+    #board { width: min(92vw, 760px); height: auto; aspect-ratio: 1; }
+    #hud { width: 260px; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="board-wrap">
+    <canvas id="board" width="760" height="760"></canvas>
+  </div>
+  <aside id="hud">
+    <h1>Lantern Labyrinth<small>starlight · oil · escape</small></h1>
+    <div id="level-name"><span id="level-title">The Ember Cellars</span><span class="par" id="level-par">par 1:30</span></div>
+    <div class="stat-row"><span class="label">Time</span><span id="timer">0:00</span></div>
+    <div class="stat-row"><span class="label">Score</span><span id="score">0</span></div>
+    <div class="stat-row"><span class="label">Hearts</span><span id="hearts"></span></div>
+    <div class="stat-row"><span class="label">Star shards</span><span id="shards"></span></div>
+    <div class="stat-row"><span class="label">Gate key</span><span id="key-state" class="missing">🗝 not yet</span></div>
+    <div class="stat-row"><span class="label">Coins</span><span id="coins">◉ 0</span></div>
+    <div>
+      <div class="stat-row"><span class="label">Lantern oil</span><span class="label" id="oil-pct">100%</span></div>
+      <div class="bar"><div id="oil-fill" style="width:100%"></div></div>
+    </div>
+    <div>
+      <div class="stat-row"><span class="label">Stamina</span><span class="label">shift to sprint</span></div>
+      <div class="bar"><div id="stamina-fill" style="width:100%"></div></div>
+    </div>
+    <div id="minimap-wrap">
+      <div class="label">Charted map</div>
+      <canvas id="minimap" width="258" height="258"></canvas>
+    </div>
+    <div id="objective">Gather <b>3 star shards</b> and the <b>gate key</b>, then slip through the glowing gate.</div>
+    <div class="btn-row">
+      <button id="btn-hint" type="button">Hint · H</button>
+      <button id="btn-pause" type="button">Pause · P</button>
+      <button id="btn-restart" type="button">Restart · R</button>
+      <button id="btn-mute" type="button">Sound · M</button>
+    </div>
+    <div id="dpad" aria-label="touch direction pad">
+      <button class="up" data-dir="up" type="button">▲</button>
+      <button class="left" data-dir="left" type="button">◀</button>
+      <button class="down" data-dir="down" type="button">▼</button>
+      <button class="right" data-dir="right" type="button">▶</button>
+    </div>
+    <div id="controls-help">
+      <b>WASD / arrows</b> walk · <b>Shift</b> sprint · <b>H</b> hint (−150)<br>
+      <b>P</b> pause · <b>R</b> restart · <b>M</b> mute · swipe on touch.<br>
+      Oil feeds your light — grab cans before the dark closes in.
+    </div>
+  </aside>
+</div>
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
